@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Classroom | Timetable</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 flex-shrink-0 glass-panel m-4 flex flex-col justify-between hidden md:flex z-20">
+        <div>
+            <div class="p-6 flex items-center gap-3 border-b border-white/10">
+                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-500/50">
+                    <i class="fa-solid fa-expand text-blue-400"></i>
+                </div>
+                <h1 class="text-xl font-orbitron font-bold tracking-wider text-white">Class<span class="text-blue-500">Track</span></h1>
+            </div>
+            
+            <nav class="p-4 space-y-2 mt-4">
+                <a href="index.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-border-all w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+                <a href="stream.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-camera w-5"></i>
+                    <span class="font-medium">Live Surveillance</span>
+                </a>
+                <a href="students.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">Students</span>
+                </a>
+                <a href="timetable.html" class="nav-link active flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-calendar-days w-5"></i>
+                    <span class="font-medium">Timetable</span>
+                </a>
+                <a href="attendance.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Analytics & Logs</span>
+                </a>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto relative">
+        <header class="h-20 px-8 flex items-center justify-between z-10 sticky top-0 bg-[#0f172a]/80 backdrop-blur-md border-b border-white/5">
+            <div>
+                <h2 class="text-2xl font-bold text-white">Classroom Schedule</h2>
+            </div>
+            <button onclick="document.getElementById('add-modal').classList.remove('hidden')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 hover-glow">
+                <i class="fa-solid fa-plus"></i> Add Session
+            </button>
+        </header>
+
+        <div class="p-8 max-w-6xl mx-auto w-full">
+            <div class="glass-panel p-6">
+                <h3 class="font-orbitron font-semibold text-white mb-6 border-b border-white/10 pb-4">Weekly Timetable</h3>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/10 text-sm text-gray-400">
+                                <th class="pb-3 font-medium pl-4">Day</th>
+                                <th class="pb-3 font-medium">Time</th>
+                                <th class="pb-3 font-medium">Subject</th>
+                                <th class="pb-3 font-medium">Faculty</th>
+                                <th class="pb-3 font-medium">Class / Sec</th>
+                                <th class="pb-3 font-medium">Room</th>
+                            </tr>
+                        </thead>
+                        <tbody id="timetable-body" class="text-sm">
+                            <tr><td colspan="6" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Modal -->
+    <div id="add-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="glass-panel w-full max-w-lg p-8 shadow-2xl shadow-blue-500/20">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-white">Add Schedule</h3>
+                <button onclick="document.getElementById('add-modal').classList.add('hidden')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <form id="add-form" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Subject</label>
+                        <input type="text" id="t_sub" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Faculty</label>
+                        <input type="text" id="t_fac" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Department</label>
+                        <input type="text" id="t_dep" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Year & Section</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="t_yr" placeholder="Yr" required class="w-1/2 bg-black/50 border border-gray-600 rounded px-2 py-2 text-white focus:outline-none focus:border-blue-500">
+                            <input type="text" id="t_sec" placeholder="Sec" required class="w-1/2 bg-black/50 border border-gray-600 rounded px-2 py-2 text-white focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Classroom ID</label>
+                        <input type="text" id="t_room" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Day of Week</label>
+                        <select id="t_day" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500 appearance-none">
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday">Friday</option>
+                            <option value="Saturday">Saturday</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Start Time</label>
+                        <input type="time" id="t_start" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">End Time</label>
+                        <input type="time" id="t_end" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                
+                <button type="submit" id="submit-btn" class="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-lg transition">
+                    Save Schedule
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function fetchTimetable() {
+            try {
+                const res = await fetch('../api/get_timetable.php');
+                const result = await res.json();
+                const tbody = document.getElementById('timetable-body');
+                tbody.innerHTML = '';
+                
+                if (result.status === 'success' && result.data.length > 0) {
+                    result.data.forEach(t => {
+                        tbody.innerHTML += `
+                            <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                <td class="py-3 pl-4 text-blue-400 font-medium">${t.day_of_week}</td>
+                                <td class="py-3 text-gray-300"><span class="bg-black/30 px-2 py-1 rounded text-xs border border-white/10"><i class="fa-regular fa-clock text-gray-500 mr-1"></i> ${t.start_time.substring(0,5)} - ${t.end_time.substring(0,5)}</span></td>
+                                <td class="py-3 text-white font-medium">${t.subject_name}</td>
+                                <td class="py-3 text-gray-400 text-xs"><i class="fa-solid fa-chalkboard-user mr-1 text-gray-500"></i> ${t.faculty_name}</td>
+                                <td class="py-3 text-gray-400 text-xs">${t.department} - Yr ${t.year} - Sec ${t.section}</td>
+                                <td class="py-3 text-gray-300 font-mono text-xs">${t.classroom}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-gray-500">No schedule found</td></tr>';
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        document.getElementById('add-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                subject: document.getElementById('t_sub').value,
+                faculty: document.getElementById('t_fac').value,
+                department: document.getElementById('t_dep').value,
+                year: document.getElementById('t_yr').value,
+                section: document.getElementById('t_sec').value,
+                classroom: document.getElementById('t_room').value,
+                day: document.getElementById('t_day').value,
+                start_time: document.getElementById('t_start').value,
+                end_time: document.getElementById('t_end').value
+            };
+
+            try {
+                const res = await fetch('../api/add_timetable.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                if (result.status === 'success') {
+                    document.getElementById('add-modal').classList.add('hidden');
+                    document.getElementById('add-form').reset();
+                    fetchTimetable();
+                } else {
+                    alert(result.message);
+                }
+            } catch (e) {
+                alert('An error occurred.');
+            }
+        });
+
+        fetchTimetable();
+    </script>
+</body>
+</html>

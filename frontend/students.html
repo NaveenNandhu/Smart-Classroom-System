@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Face Attendance | Students</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 flex-shrink-0 glass-panel m-4 flex flex-col justify-between hidden md:flex z-20">
+        <div>
+            <div class="p-6 flex items-center gap-3 border-b border-white/10">
+                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-500/50">
+                    <i class="fa-solid fa-expand text-blue-400"></i>
+                </div>
+                <h1 class="text-xl font-orbitron font-bold tracking-wider text-white">Class<span class="text-blue-500">Track</span></h1>
+            </div>
+            
+            <nav class="p-4 space-y-2 mt-4">
+                <a href="index.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-border-all w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+                <a href="stream.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-camera w-5"></i>
+                    <span class="font-medium">Live Camera</span>
+                </a>
+                <a href="students.html" class="nav-link active flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">Students</span>
+                </a>
+                <a href="attendance.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Attendance Logs</span>
+                </a>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto relative">
+        <header class="h-20 px-8 flex items-center justify-between z-10 sticky top-0 bg-[#0f172a]/80 backdrop-blur-md border-b border-white/5">
+            <div>
+                <h2 class="text-2xl font-bold text-white">Student Management</h2>
+            </div>
+            <button onclick="document.getElementById('enroll-modal').classList.remove('hidden')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 hover-glow">
+                <i class="fa-solid fa-plus"></i> Enroll Student
+            </button>
+        </header>
+
+        <div class="p-8 max-w-6xl mx-auto w-full">
+            <div class="glass-panel p-6">
+                <h3 class="font-orbitron font-semibold text-white mb-6 border-b border-white/10 pb-4">Registered Students</h3>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/10 text-sm text-gray-400">
+                                <th class="pb-3 font-medium pl-4">ID</th>
+                                <th class="pb-3 font-medium">Student Name</th>
+                                <th class="pb-3 font-medium">Register No</th>
+                                <th class="pb-3 font-medium">Department</th>
+                                <th class="pb-3 font-medium">Year</th>
+                                <th class="pb-3 font-medium text-right pr-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-body" class="text-sm">
+                            <tr><td colspan="6" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Enroll Modal -->
+    <div id="enroll-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="glass-panel w-full max-w-4xl p-0 overflow-hidden flex flex-col md:flex-row shadow-2xl shadow-blue-500/20">
+            <!-- Camera Section -->
+            <div class="w-full md:w-1/2 bg-black relative min-h-[300px] flex flex-col items-center justify-center p-6 border-r border-white/10">
+                <h3 class="text-white font-orbitron font-bold text-lg mb-4 text-center w-full">Face Scan <span id="model-status" class="text-xs text-orange-400 font-sans ml-2">(Loading Models...)</span></h3>
+                <div class="relative rounded-lg overflow-hidden border-2 border-blue-500/30 w-64 h-64">
+                    <video id="webcam" autoplay muted playsinline class="w-full h-full object-cover"></video>
+                    <canvas id="overlay" class="absolute top-0 left-0 w-full h-full"></canvas>
+                    
+                    <!-- Scanner effect -->
+                    <div class="scan-line"></div>
+                </div>
+                <button id="capture-btn" class="mt-6 bg-blue-600/50 hover:bg-blue-500 text-white px-6 py-2 rounded-full border border-blue-500 transition disabled:opacity-50" disabled>
+                    <i class="fa-solid fa-camera mr-2"></i> Scan Face
+                </button>
+                <p id="scan-status" class="mt-3 text-sm text-center text-gray-400">Waiting for AI initialization...</p>
+            </div>
+
+            <!-- Form Section -->
+            <div class="w-full md:w-1/2 p-8 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-white">Student Details</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                
+                <form id="enroll-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Full Name</label>
+                        <input type="text" id="s_name" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Register Number</label>
+                        <input type="text" id="s_reg" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Department</label>
+                            <select id="s_dept" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition appearance-none">
+                                <option value="CSE">Computer Science</option>
+                                <option value="IT">Information Tech</option>
+                                <option value="ECE">Electronics</option>
+                                <option value="MECH">Mechanical</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">Year</label>
+                            <select id="s_year" required class="w-full bg-black/50 border border-gray-600 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition appearance-none">
+                                <option value="1">1st Year</option>
+                                <option value="2">2nd Year</option>
+                                <option value="3">3rd Year</option>
+                                <option value="4">4th Year</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" id="s_encoding">
+
+                    <button type="submit" id="submit-btn" class="w-full mt-6 bg-green-600 hover:bg-green-500 text-white font-medium py-3 rounded-lg transition disabled:opacity-50" disabled>
+                        Save Student Record
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // fetch the students list
+        async function fetchStudents() {
+            try {
+                const res = await fetch('../api/get_students.php');
+                const result = await res.json();
+                const tbody = document.getElementById('students-body');
+                tbody.innerHTML = '';
+                
+                if (result.status === 'success' && result.data.length > 0) {
+                    result.data.forEach((s, idx) => {
+                        tbody.innerHTML += `
+                            <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                <td class="py-3 pl-4 text-gray-500">#${s.id}</td>
+                                <td class="py-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold">
+                                            ${s.name.charAt(0)}
+                                        </div>
+                                        <span class="font-medium text-gray-200">${s.name}</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 text-gray-400 font-mono text-xs">${s.register_number}</td>
+                                <td class="py-3">
+                                    <span class="px-2 py-1 bg-white/5 rounded text-xs text-gray-300 border border-white/10">${s.department}</span>
+                                </td>
+                                <td class="py-3 text-gray-400">Year ${s.year}</td>
+                                <td class="py-3 text-right pr-4">
+                                    <button class="text-blue-400 hover:text-blue-300 mr-3"><i class="fa-solid fa-pen"></i></button>
+                                    <button class="text-red-400 hover:text-red-300"><i class="fa-solid fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-gray-500">No students registered yet</td></tr>';
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Initialize fetch
+        fetchStudents();
+
+        // Modal and WebCam Logic
+        let localStream;
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('overlay');
+        const capBtn = document.getElementById('capture-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const statusText = document.getElementById('scan-status');
+
+        async function closeModal() {
+            document.getElementById('enroll-modal').classList.add('hidden');
+            if(localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        // Load models for face-api
+        async function initEnrollmentAI() {
+            try {
+                const modelUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+                await faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl);
+                await faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl);
+                await faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl);
+                
+                document.getElementById('model-status').textContent = '(Ready)';
+                document.getElementById('model-status').className = 'text-xs text-green-400 font-sans ml-2';
+                
+                statusText.textContent = 'Models loaded. Please allow camera access.';
+                
+                startWebcam();
+            } catch (e) {
+                console.error(e);
+                statusText.textContent = 'Failed to load AI models.';
+            }
+        }
+
+        async function startWebcam() {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = localStream;
+                capBtn.disabled = false;
+                statusText.textContent = 'Position face in frame and click Scan';
+            } catch (e) {
+                statusText.textContent = 'Camera access denied.';
+            }
+        }
+
+        capBtn.addEventListener('click', async () => {
+            statusText.textContent = 'Scanning face... Hold still.';
+            statusText.className = 'mt-3 text-sm text-center text-blue-400 font-bold animate-pulse';
+            
+            try {
+                const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceLandmarks()
+                    .withFaceDescriptor();
+
+                if (detection) {
+                    // Draw Box
+                    const displaySize = { width: video.clientWidth, height: video.clientHeight };
+                    faceapi.matchDimensions(canvas, displaySize);
+                    const resized = faceapi.resizeResults(detection, displaySize);
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    faceapi.draw.drawDetections(canvas, resized);
+
+                    // Save encoding
+                    const descriptorArray = Array.from(detection.descriptor);
+                    document.getElementById('s_encoding').value = JSON.stringify(descriptorArray);
+                    
+                    statusText.textContent = 'Face successfully scanned!';
+                    statusText.className = 'mt-3 text-sm text-center text-green-400 font-bold';
+                    capBtn.innerHTML = '<i class="fa-solid fa-check mr-2"></i> Scanned';
+                    capBtn.classList.replace('bg-blue-600/50', 'bg-green-600');
+                    
+                    submitBtn.disabled = false;
+                } else {
+                    statusText.textContent = 'No face detected! Please try again.';
+                    statusText.className = 'mt-3 text-sm text-center text-red-400 font-bold';
+                }
+            } catch (e) {
+                statusText.textContent = 'Error scanning face.';
+            }
+        });
+
+        document.getElementById('enroll-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                name: document.getElementById('s_name').value,
+                register_number: document.getElementById('s_reg').value,
+                department: document.getElementById('s_dept').value,
+                year: document.getElementById('s_year').value,
+                face_encoding: document.getElementById('s_encoding').value
+            };
+
+            submitBtn.textContent = 'Saving...';
+            
+            try {
+                const res = await fetch('../api/register_student.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                if (result.status === 'success') {
+                    alert('Student added!');
+                    closeModal();
+                    fetchStudents();
+                    document.getElementById('enroll-form').reset();
+                    capBtn.innerHTML = '<i class="fa-solid fa-camera mr-2"></i> Scan Face';
+                    capBtn.classList.replace('bg-green-600', 'bg-blue-600/50');
+                    submitBtn.textContent = 'Save Student Record';
+                    submitBtn.disabled = true;
+                    statusText.textContent = 'Look at the camera and click scan';
+                    statusText.className = 'mt-3 text-sm text-center text-gray-400';
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                } else {
+                    alert(result.message);
+                    submitBtn.textContent = 'Save Student Record';
+                }
+            } catch (e) {
+                alert('Oops, something went wrong.');
+                submitBtn.textContent = 'Save Student Record';
+            }
+        });
+
+        // Init models when modal opens
+        document.querySelector('[onclick="document.getElementById(\'enroll-modal\').classList.remove(\'hidden\')"]').addEventListener('click', () => {
+            if(!localStream) initEnrollmentAI();
+        });
+
+    </script>
+</body>
+</html>

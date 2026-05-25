@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Face Attendance | Live Stream</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Load face-api.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 flex-shrink-0 glass-panel m-4 flex flex-col justify-between hidden md:flex z-20">
+        <div>
+            <div class="p-6 flex items-center gap-3 border-b border-white/10">
+                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-500/50">
+                    <i class="fa-solid fa-expand text-blue-400"></i>
+                </div>
+                <h1 class="text-xl font-orbitron font-bold tracking-wider text-white">Class<span class="text-blue-500">Track</span></h1>
+            </div>
+            
+            <nav class="p-4 space-y-2 mt-4">
+                <a href="index.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-border-all w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+                <a href="stream.html" class="nav-link active flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-camera w-5"></i>
+                    <span class="font-medium">Live Camera</span>
+                    <span class="ml-auto flex h-3 w-3 relative">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                    </span>
+                </a>
+                <a href="students.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">Students</span>
+                </a>
+                <a href="timetable.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-calendar-days w-5"></i>
+                    <span class="font-medium">Timetable</span>
+                </a>
+                <a href="attendance.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Analytics & Logs</span>
+                </a>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        <header class="h-20 px-8 flex items-center justify-between z-10 sticky top-0 bg-[#0f172a]/80 backdrop-blur-md border-b border-white/5">
+            <div>
+                <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                    Live Stream <span id="model-status" class="text-xs px-2 py-1 bg-orange-500/20 text-orange-400 rounded-md border border-orange-500/30">Loading AI Models...</span>
+                </h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="glass-panel px-4 py-2 flex items-center gap-2">
+                    <label class="text-sm text-gray-400">Camera IP:</label>
+                    <input type="text" id="camera-url" value="http://192.168.1.100:81/stream" class="bg-transparent border-b border-gray-600 text-white text-sm outline-none focus:border-blue-500 px-1 w-48">
+                    <button id="btn-connect" class="text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded transition">Connect</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 p-8 flex gap-6 overflow-hidden">
+            <!-- Left: Video Stream -->
+            <div class="flex-1 glass-panel flex flex-col relative overflow-hidden group">
+                <!-- AI overlay borders -->
+                <div class="absolute top-0 left-0 w-16 h-16 border-t-4 border-l-4 border-blue-500 m-4 z-10 pointer-events-none opacity-50"></div>
+                <div class="absolute top-0 right-0 w-16 h-16 border-t-4 border-r-4 border-blue-500 m-4 z-10 pointer-events-none opacity-50"></div>
+                <div class="absolute bottom-0 left-0 w-16 h-16 border-b-4 border-l-4 border-blue-500 m-4 z-10 pointer-events-none opacity-50"></div>
+                <div class="absolute bottom-0 right-0 w-16 h-16 border-b-4 border-r-4 border-blue-500 m-4 z-10 pointer-events-none opacity-50"></div>
+                
+                <div class="absolute inset-0 pointer-events-none z-10">
+                    <div class="scan-line"></div>
+                </div>
+
+                <div class="flex-1 bg-black relative flex items-center justify-center overflow-hidden" id="video-container">
+                    <img id="video-stream" src="../assets/img/offline.svg" crossorigin="anonymous" class="max-w-full max-h-full object-contain">
+                    <canvas id="overlay-canvas" class="absolute top-0 left-0 w-full h-full pointer-events-none"></canvas>
+                </div>
+            </div>
+
+            <!-- Right: Live Logs & Session Data -->
+            <div class="w-80 glass-panel flex flex-col shrink-0 overflow-hidden">
+                <div class="p-4 border-b border-white/10 bg-black/20">
+                    <h3 class="font-orbitron font-semibold text-white text-sm mb-2"><i class="fa-solid fa-chalkboard-user text-blue-400 mr-2"></i> Active Session</h3>
+                    <div id="session-info" class="text-xs text-gray-400">
+                        Loading session data...
+                    </div>
+                </div>
+                <div class="p-4 border-b border-white/10 flex justify-between items-center bg-white/5">
+                    <h3 class="font-orbitron font-semibold text-white text-sm"><i class="fa-solid fa-bolt text-yellow-400 mr-2"></i> Live Detections</h3>
+                    <span class="text-xs bg-blue-500/20 text-blue-400 px-2 py-1 rounded font-mono">Count: <span id="face-count">0</span></span>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 space-y-3" id="live-logs">
+                    <!-- Logs inserted here -->
+                    <div class="text-center text-sm text-gray-500 py-4" id="empty-log">Waiting for faces...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const videoEl = document.getElementById('video-stream');
+        const canvas = document.getElementById('overlay-canvas');
+        const connectBtn = document.getElementById('btn-connect');
+        const cameraUrlInput = document.getElementById('camera-url');
+        const modelStatus = document.getElementById('model-status');
+        const liveLogs = document.getElementById('live-logs');
+        const emptyLog = document.getElementById('empty-log');
+        
+        let modelsLoaded = false;
+        let detectionInterval;
+        let knownFaces = []; 
+        let lastMarked = {}; 
+        let activeSession = null;
+
+        // grab the active session
+        async function fetchActiveSession() {
+            try {
+                const res = await fetch('../api/get_active_session.php');
+                const result = await res.json();
+                if (result.status === 'success' && result.data) {
+                    activeSession = result.data;
+                    document.getElementById('session-info').innerHTML = `
+                        <p class="text-blue-400 font-bold text-sm">${activeSession.subject}</p>
+                        <p>${activeSession.faculty} | ${activeSession.classroom}</p>
+                        <p class="font-mono mt-1 text-green-400">Time: ${activeSession.start_time.substring(0,5)} - ${activeSession.end_time.substring(0,5)}</p>
+                    `;
+                } else {
+                    activeSession = null;
+                    document.getElementById('session-info').innerHTML = '<p class="text-gray-500 italic">No class right now. Skipping attendance logic.</p>';
+                }
+            } catch(e) { console.error("Could not load session data"); }
+        }
+
+        connectBtn.addEventListener('click', () => {
+            videoEl.src = cameraUrlInput.value;
+            videoEl.onerror = () => {
+                videoEl.src = '../assets/img/offline.svg';
+                alert('Failed to connect to camera stream. Make sure ESP32 is online and IP is correct.');
+            };
+        });
+
+        // Initialize Face-API
+        async function initAI() {
+            try {
+                // Models need to be placed in assets/models folder
+                // Download them from: https://github.com/justadudewhohacks/face-api.js/tree/master/weights
+                // For demo, we assume they are there or hosted somewhere
+                const modelUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+                await faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl);
+                await faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl);
+                await faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl);
+                
+                modelStatus.textContent = 'Models Loaded';
+                modelStatus.className = 'text-xs px-2 py-1 bg-green-500/20 text-green-400 rounded-md border border-green-500/30';
+                modelsLoaded = true;
+                
+                // load data
+                await loadRegisteredStudents();
+                await fetchActiveSession();
+                
+                // check session every min
+                setInterval(fetchActiveSession, 60000);
+                
+                startDetection();
+            } catch (err) {
+                console.error(err);
+                modelStatus.textContent = 'Error loading models';
+                modelStatus.className = 'text-xs px-2 py-1 bg-red-500/20 text-red-400 rounded-md border border-red-500/30';
+            }
+        }
+
+        async function loadRegisteredStudents() {
+            try {
+                const res = await fetch('../api/get_students.php');
+                const result = await res.json();
+                if(result.status === 'success' && result.data.length > 0) {
+                    knownFaces = result.data.map(student => {
+                        try {
+                            const arr = JSON.parse(student.face_encoding);
+                            return {
+                                name: student.name,
+                                regNo: student.register_number,
+                                descriptor: new Float32Array(arr)
+                            };
+                        } catch(e) { return null; }
+                    }).filter(s => s !== null);
+                }
+            } catch(e) { console.error("Could not load students"); }
+        }
+
+        async function startDetection() {
+            if(detectionInterval) clearInterval(detectionInterval);
+            
+            // Adjust canvas size to video layout
+            const resizeCanvas = () => {
+                canvas.width = videoEl.clientWidth;
+                canvas.height = videoEl.clientHeight;
+            };
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            const displaySize = { width: videoEl.clientWidth, height: videoEl.clientHeight };
+            faceapi.matchDimensions(canvas, displaySize);
+
+            // We use setInterval instead of requestAnimationFrame for Image stream to avoid maxing out CPU
+            detectionInterval = setInterval(async () => {
+                if(!isModelsLoaded || videoEl.src.includes('offline.svg')) return;
+
+                try {
+                    // Try to detect faces from the image tag
+                    const detections = await faceapi.detectAllFaces(videoEl, new faceapi.TinyFaceDetectorOptions())
+                        .withFaceLandmarks()
+                        .withFaceDescriptors();
+
+                    const resizedDetections = faceapi.resizeResults(detections, displaySize);
+                    
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    // Update count
+                    document.getElementById('face-count').textContent = resizedDetections.length;
+
+                    // Match faces
+                    for (const detection of resizedDetections) {
+                        let bestMatch = { distance: 1.0, data: null };
+                        
+                        // Compare descriptor with known faces
+                        knownFaces.forEach(student => {
+                            const dist = faceapi.euclideanDistance(detection.descriptor, student.descriptor);
+                            if(dist < bestMatch.distance) {
+                                bestMatch = { distance: dist, data: student };
+                            }
+                        });
+
+                        const isKnown = bestMatch.distance < 0.45; // Stricter threshold for multi-face
+                        const boxColor = isKnown ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)';
+                        const labelText = isKnown ? `${bestMatch.data.name} (${(1-bestMatch.distance).toFixed(2)})` : "Unknown Face";
+
+                        const drawBox = new faceapi.draw.DrawBox(detection.detection.box, { 
+                            label: labelText,
+                            boxColor: boxColor
+                        });
+                        drawBox.draw(canvas);
+
+                        if (isKnown && activeSession) {
+                            markAttendance(bestMatch.data, 1 - bestMatch.distance);
+                        }
+                    }
+
+                } catch (e) {
+                    // Ignore errors if image isn't loaded completely
+                }
+            }, 500); // Check every 500ms
+        }
+
+        async function markAttendance(student, conf) {
+            if(!activeSession) return;
+            
+            const now = Date.now();
+            // Prevent marking same person multiple times in 60 seconds locally
+            if(lastMarked[student.regNo] && (now - lastMarked[student.regNo]) < 60000) return;
+            
+            lastMarked[student.regNo] = now;
+            
+            try {
+                const res = await fetch('../api/mark_attendance.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        register_number: student.regNo,
+                        session_id: activeSession.session_id,
+                        device_id: 'ESP32-CAM-01',
+                        confidence: conf
+                    })
+                });
+                const result = await res.json();
+                
+                // Only show logs for successful API insertions to avoid UI spam
+                if (result.status !== 'success') return;
+
+                if (emptyLog) emptyLog.style.display = 'none';
+
+                // Add to log UI
+                const logEl = document.createElement('div');
+                logEl.className = 'glass-panel p-3 border-l-4 border-blue-500 animate-pulse-ring relative';
+                logEl.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-sm text-white">${student.name}</p>
+                            <p class="text-[10px] text-gray-400">${student.regNo}</p>
+                        </div>
+                        <span class="text-[10px] bg-white/10 px-2 py-1 rounded text-gray-300 font-mono">${new Date().toLocaleTimeString()}</span>
+                    </div>
+                    <p class="text-[10px] mt-2 text-blue-400 font-bold">${result.message}</p>
+                `;
+                liveLogs.prepend(logEl);
+                
+                // Keep only last 20 logs
+                if(liveLogs.children.length > 20) {
+                    liveLogs.removeChild(liveLogs.lastChild);
+                }
+            } catch(e) {
+                console.error('Error tracking face', e);
+            }
+        }
+
+        // Delay init slightly
+        setTimeout(initAI, 1000);
+    </script>
+</body>
+</html>

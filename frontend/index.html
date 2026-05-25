@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Face Attendance | Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 flex-shrink-0 glass-panel m-4 flex flex-col justify-between hidden md:flex z-20">
+        <div>
+            <div class="p-6 flex items-center gap-3 border-b border-white/10">
+                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-500/50">
+                    <i class="fa-solid fa-expand text-blue-400"></i>
+                </div>
+                <h1 class="text-xl font-orbitron font-bold tracking-wider text-white">Class<span class="text-blue-500">Track</span></h1>
+            </div>
+            
+            <nav class="p-4 space-y-2 mt-4">
+                <a href="index.html" class="nav-link active flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-border-all w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+                <a href="stream.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-camera w-5"></i>
+                    <span class="font-medium">Live Camera</span>
+                    <span class="ml-auto flex h-3 w-3 relative">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                    </span>
+                </a>
+                <a href="students.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">Students</span>
+                </a>
+                <a href="timetable.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-calendar-days w-5"></i>
+                    <span class="font-medium">Timetable</span>
+                </a>
+                <a href="attendance.html" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Analytics & Logs</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 px-4 py-2">
+                <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center">
+                    <i class="fa-solid fa-user text-sm"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-white">Admin</p>
+                    <p class="text-xs text-green-400">Online</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-hidden relative">
+        <!-- Top Header -->
+        <header class="h-20 px-8 flex items-center justify-between z-10 sticky top-0 bg-[#0f172a]/80 backdrop-blur-md">
+            <div>
+                <h2 class="text-2xl font-bold text-white">Overview</h2>
+                <p class="text-sm text-gray-400" id="current-date">Loading date...</p>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="glass-panel px-4 py-2 flex items-center gap-2">
+                    <i class="fa-solid fa-microchip text-blue-400"></i>
+                    <span class="text-sm font-medium text-gray-300">ESP32-CAM: <span class="text-green-400">Connected</span></span>
+                </div>
+                <button class="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-white/5 transition">
+                    <i class="fa-solid fa-bell text-gray-300"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Content Body -->
+        <div class="p-8 space-y-6 max-w-7xl mx-auto w-full">
+            
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1 -->
+                <div class="glass-panel p-6 hover-glow relative overflow-hidden group">
+                    <div class="absolute -right-6 -top-6 w-24 h-24 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all"></div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-400">Total Students</p>
+                            <h3 class="text-3xl font-bold text-white mt-1" id="stat-total">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400">
+                            <i class="fa-solid fa-users text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-400">
+                        <span class="text-green-400"><i class="fa-solid fa-arrow-up text-xs"></i> Enrolled</span> in system
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="glass-panel p-6 hover-glow relative overflow-hidden group">
+                    <div class="absolute -right-6 -top-6 w-24 h-24 bg-green-500/10 rounded-full blur-xl group-hover:bg-green-500/20 transition-all"></div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-400">Classroom Occupancy</p>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <h3 class="text-3xl font-bold text-white" id="stat-present">0</h3>
+                                <span class="text-sm text-gray-400">/ <span id="stat-class-total">0</span></span>
+                            </div>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center text-green-400">
+                            <i class="fa-solid fa-user-check text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 text-xs" id="stat-session-status">No Session</span>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="glass-panel p-6 hover-glow relative overflow-hidden group">
+                    <div class="absolute -right-6 -top-6 w-24 h-24 bg-purple-500/10 rounded-full blur-xl group-hover:bg-purple-500/20 transition-all"></div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-400">Camera Status</p>
+                            <h3 class="text-xl font-bold text-white mt-2">Active Streaming</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-400 relative">
+                            <i class="fa-solid fa-video text-xl relative z-10"></i>
+                            <div class="absolute inset-0 rounded-xl border border-purple-400/50 animate-ping"></div>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-400 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-green-500"></span> 30 FPS / HD
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="glass-panel p-6 hover-glow relative overflow-hidden group">
+                    <div class="absolute -right-6 -top-6 w-24 h-24 bg-orange-500/10 rounded-full blur-xl group-hover:bg-orange-500/20 transition-all"></div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-400">Last Detection</p>
+                            <h3 class="text-lg font-bold text-white mt-1 truncate w-32" id="stat-last-name">None</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-orange-500/20 flex items-center justify-center text-orange-400">
+                            <i class="fa-solid fa-face-scan text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-400">
+                        Time: <span class="text-orange-400" id="stat-last-time">--:--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Charts and Data -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- camera feed preview -->
+                <div class="glass-panel p-6 col-span-1 lg:col-span-1 flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-orbitron font-semibold text-white">Live Cam Preview</h3>
+                        <a href="stream.html" class="text-xs text-blue-400 hover:text-blue-300">Expand <i class="fa-solid fa-arrow-right ml-1"></i></a>
+                    </div>
+                    <div class="relative flex-1 bg-black rounded-lg overflow-hidden border border-white/10 group min-h-[200px]">
+                        <!-- esp32 ip goes here -->
+                        <img id="dashboard-stream" src="http://192.168.1.100:81/stream" alt="Camera Stream Offline" class="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity duration-500" onerror="this.src='../assets/img/offline.svg'; this.onerror=null;">
+                        
+                        <!-- random UI overlays -->
+                        <div class="absolute inset-0 pointer-events-none">
+                            <div class="scan-line"></div>
+                            <div class="absolute top-4 left-4 w-4 h-4 border-t-2 border-l-2 border-blue-500/70"></div>
+                            <div class="absolute top-4 right-4 w-4 h-4 border-t-2 border-r-2 border-blue-500/70"></div>
+                            <div class="absolute bottom-4 left-4 w-4 h-4 border-b-2 border-l-2 border-blue-500/70"></div>
+                            <div class="absolute bottom-4 right-4 w-4 h-4 border-b-2 border-r-2 border-blue-500/70"></div>
+                            
+                            <div class="absolute bottom-2 right-2 flex items-center gap-2">
+                                <span class="flex h-2 w-2 relative">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                                </span>
+                                <span class="text-[10px] font-mono text-red-500 font-bold tracking-widest uppercase">Rec</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Logs Table -->
+                <div class="glass-panel p-6 col-span-1 lg:col-span-2">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-orbitron font-semibold text-white">Recent Detections</h3>
+                        <button onclick="fetchDashboardData()" class="text-gray-400 hover:text-white transition"><i class="fa-solid fa-rotate-right"></i></button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-white/10 text-sm text-gray-400">
+                                    <th class="pb-3 font-medium">Student Info</th>
+                                    <th class="pb-3 font-medium">Time</th>
+                                    <th class="pb-3 font-medium">Confidence</th>
+                                    <th class="pb-3 font-medium">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-logs-body" class="text-sm">
+                                <!-- Populated by JS -->
+                                <tr><td colspan="4" class="py-4 text-center text-gray-500">Loading data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // update date at top
+        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-US', dateOptions);
+
+        // pull stats from backend
+        async function fetchDashboardData() {
+            try {
+                const res = await fetch('../api/get_dashboard_stats.php');
+                const result = await res.json();
+                
+                if (result.status === 'success') {
+                    const d = result.data;
+                    document.getElementById('stat-total').textContent = d.total_students;
+                    
+                    if (d.active_session) {
+                        const s = d.active_session;
+                        document.getElementById('stat-session-status').innerHTML = `<i class="fa-solid fa-circle-play text-[10px] mr-1"></i> ${s.subject_name} (${s.classroom})`;
+                        document.getElementById('stat-session-status').className = 'px-2 py-0.5 rounded bg-green-500/20 text-green-400 text-xs font-medium border border-green-500/30 truncate max-w-[150px]';
+                        
+                        document.getElementById('stat-present').textContent = d.session_stats.present + d.session_stats.partial;
+                        document.getElementById('stat-class-total').textContent = d.total_students; // todo: replace with actual class size
+                    } else {
+                        document.getElementById('stat-session-status').innerHTML = 'No class right now...';
+                        document.getElementById('stat-session-status').className = 'text-xs text-gray-500 italic';
+                    }
+
+                    if (d.recent_logs.length > 0) {
+                        document.getElementById('stat-last-name').textContent = d.recent_logs[0].name;
+                        document.getElementById('stat-last-time').textContent = d.recent_logs[0].time;
+                    }
+
+                    const tbody = document.getElementById('recent-logs-body');
+                    tbody.innerHTML = '';
+                    
+                    if (d.recent_logs.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-500">Nobody detected yet</td></tr>';
+                    } else {
+                        d.recent_logs.forEach(log => {
+                            const confColor = log.confidence > 0.9 ? 'text-green-400' : 'text-orange-400';
+                            let windowBadge = '';
+                            if(log.window_type === 'Start') windowBadge = '<span class="text-[10px] bg-blue-500/20 text-blue-400 px-1 rounded ml-2">Start Win</span>';
+                            else if(log.window_type === 'End') windowBadge = '<span class="text-[10px] bg-purple-500/20 text-purple-400 px-1 rounded ml-2">End Win</span>';
+                            
+                            tbody.innerHTML += `
+                                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                    <td class="py-3">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold">
+                                                ${log.name.charAt(0)}
+                                            </div>
+                                            <div>
+                                                <p class="font-medium text-gray-200">${log.name} ${windowBadge}</p>
+                                                <p class="text-xs text-gray-500">${log.register_number}</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 text-gray-300 font-mono text-xs">${log.time}</td>
+                                    <td class="py-3 font-mono text-xs ${confColor}">${(log.confidence * 100).toFixed(1)}%</td>
+                                    <td class="py-3">
+                                        <span class="status-badge status-present"><i class="fa-solid fa-eye text-[10px] mr-1"></i> Tracked</span>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to fetch dashboard data:", error);
+            }
+        }
+
+        // Initialize
+        fetchDashboardData();
+        // Auto refresh every 5 seconds
+        setInterval(fetchDashboardData, 5000);
+    </script>
+</body>
+</html>
